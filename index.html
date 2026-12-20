@@ -16,7 +16,7 @@
 <b>۶. اسلحه‌خانه:</b> از بخش اسلحه‌خانه ابزار دلخواهت را با سکه بخر یا انتخاب کن. بعضی ابزارها رایگان و بعضی نیازمند سکه‌اند.<br>
 <b>۷. قهرمانان و آواتار:</b> از بخش قهرمانان، قهرمان‌های بازشده را انتخاب کن. از گزینه انتخاب آواتار هم می‌توانی ظاهر/نشان بازیکن را تغییر بدهی.<br>
 <b>۸. مراحل:</b> بخش مراحل، مرحله‌های بازشده را نشان می‌دهد و می‌توانی از همان‌جا بازی را آغاز کنی.<br>
-<b>۹. جدول امتیازات:</b> تعداد جام‌های ثبت‌شده را می‌بینی. این جدول به‌صورت آنلاین ثبت می‌شود و رتبه بازیکنان را بر اساس جام‌ها نشان می‌دهد.<br>
+<b>۹. جدول امتیازات:</b> تعداد جام‌های ثبت‌شده را می‌بینی. این جدول به‌صورت آنلاین ثبت می‌شود.<br>
 <b>۱۰. توقف و شروع دوباره:</b> از دکمه توقف می‌توانی بازی را ادامه بدهی، از نو شروع کنی یا به منوی اصلی برگردی.<br>
 <b>۱۱. ریست کامل:</b> دکمه ریست در صفحه اصلی، پس از تأیید، سکه‌ها، جام‌ها، مراحل بازشده، قهرمان، ابزار و نام ذخیره‌شده را پاک می‌کند و بازی را به حالت روز اول برمی‌گرداند. این کار برگشت‌پذیر نیست.
 </div>
@@ -31,7 +31,7 @@
 <div id="result" style="display:none"><div id="box"><h2 id="rt"></h2><p id="rr"></p><button onclick="next()">مرحله بعد</button><button onclick="menu()">منوی بازی</button></div></div>
 <div id="resetConfirm" style="display:none"><div id="box"><h2>آیا واقعا بازی را ریست میکنید؟؟</h2><div class="grid"><button id="resetYesBtn" type="button">بله</button><button id="resetNoBtn" type="button">خیر</button></div></div></div>
 <div id="hud"><span id="hc"></span><span id="hh"></span><span id="hw"></span></div><div id="hint">جوی‌استیک چپ: حرکت | جوی‌استیک راست: جهت پرتاب | دکمه شلیک: پرتاب انرژی</div><div id="move"><div class="knob"></div></div><div id="aim"><div class="knob"></div></div><div id="ammo">۳ از ۳ تیر</div><button id="action">شلیک</button><button id="pauseBtn" onclick="pause()">Ⅱ</button>
-<script src="https://cdn.jsdelivr.net/npm/appwrite@29.0.0"></script><script>
+<script src="https://cdn.jsdelivr.net/npm/appwrite@17.0.0"></script><script>
 (()=>{const $=id=>document.getElementById(id),c=$('game'),x=c.getContext('2d');let W,H,stage=1,wave=1,ammoLeft=5,ammoTotal=5,coins=+(localStorage.coins||0),cups=+(localStorage.cups||0),unlock=+(localStorage.unlock||1),grenades=+(localStorage.grenades||0),tool=localStorage.tool||'گوی فنری',av=localStorage.av||'🇮🇷 پرچم ایران',p,foes=[],pulses=[],playerShots=[],moveV={x:0,y:0},aimV={x:1,y:0},act=false,paused=false,over=false,playing=false,rest=0,last=0;
 function resize(){let d=devicePixelRatio||1;W=innerWidth;H=innerHeight;c.width=W*d;c.height=H*d;x.setTransform(d,0,0,d,0,0)}addEventListener('resize',resize);resize();const boundary=()=>W*.53;
 function reset(){p={x:W*.24,y:H*.5,hp:100,cd:0,heal:0}}
@@ -53,81 +53,50 @@ function beginWave(){
 }
 function controls(v){['game','hud','hint','move','aim','action','pauseBtn','ammo'].forEach(id=>$(id).style.display=v?(id==='hud'?'flex':'block'):'none');updateAmmo()}
 function menuStats(){$('mc').textContent=coins.toLocaleString('fa-IR');$('mt').textContent=cups.toLocaleString('fa-IR');$('avlabel').textContent=av}
-function start(){if(!localStorage.player){localStorage.player='سرباز'}$('name').value=localStorage.player;stage=Math.min(unlock,128);wave=1;setStageAmmo();foes=[];pulses=[];playerShots=[];over=false;paused=false;playing=true;reset();$('menu').style.display='none';$('result').style.display='none';beginWave();controls(true)}
+function start(){localStorage.player=$('name').value;stage=Math.min(unlock,128);wave=1;setStageAmmo();foes=[];pulses=[];playerShots=[];over=false;paused=false;playing=true;reset();$('menu').style.display='none';$('result').style.display='none';beginWave();controls(true)}
 const APPWRITE_ENDPOINT='https://fra.cloud.appwrite.io/v1';
 const APPWRITE_PROJECT_ID='6b2786bb0015d805ccbd';
 const APPWRITE_DATABASE_ID='6b278935003d80418425';
 const APPWRITE_TABLE_ID='6b2789b0001ee2a1bbf0';
-let appwriteReady=false,appwriteUser=null,appwriteClient=null,appwriteAccount=null,appwriteTables=null,appwriteLastError='';
+let appwriteClient=null,appwriteAccount=null,appwriteTables=null,appwriteUser=null,appwriteLastError='';
 async function initOnline(){
  if(!navigator.onLine)return false;
  try{
-  if(!appwriteClient){
-   appwriteClient=new Appwrite.Client().setEndpoint(APPWRITE_ENDPOINT).setProject(APPWRITE_PROJECT_ID);
-   appwriteAccount=new Appwrite.Account(appwriteClient);
-   appwriteTables=new Appwrite.TablesDB(appwriteClient);
-  }
-  try{appwriteUser=await appwriteAccount.get()}
-  catch(_){await appwriteAccount.createAnonymousSession();appwriteUser=await appwriteAccount.get()}
-  appwriteReady=true;
+  if(typeof Appwrite==='undefined')throw new Error('کتابخانه اتصال آنلاین بارگذاری نشد.');
+  if(!appwriteClient){appwriteClient=new Appwrite.Client().setEndpoint(APPWRITE_ENDPOINT).setProject(APPWRITE_PROJECT_ID);appwriteAccount=new Appwrite.Account(appwriteClient);appwriteTables=new Appwrite.TablesDB(appwriteClient)}
+  try{appwriteUser=await appwriteAccount.get()}catch(e){await appwriteAccount.createAnonymousSession();appwriteUser=await appwriteAccount.get()}
   return true;
- }catch(e){appwriteReady=false;console.error('Appwrite connection:',e);return false}
+ }catch(e){appwriteLastError=(e&&e.message)||String(e);console.error('Appwrite connection:',e);return false}
 }
-function rankOffline(message){
- $('pc').innerHTML='<div style="padding:18px 8px;line-height:2"><h3>📡 اتصال اینترنت برقرار نیست</h3><p>'+escapeRankName(message)+'</p></div>';
-}
+function rankOffline(message){$('pc').innerHTML='<div style="padding:18px 8px;line-height:2"><h3>📡 اتصال برقرار نشد</h3><p>'+escapeRankName(message)+'</p></div>'}
 async function saveOnlineScore(){
- if(!navigator.onLine)return false;
+ if(!navigator.onLine){appwriteLastError='اینترنت در دسترس نیست.';return false}
  if(!await initOnline())return false;
  const playerName=(localStorage.player||'سرباز').trim().slice(0,16)||'سرباز';
- localStorage.player=playerName;
  const data={name:playerName,cups:Math.max(0,Math.min(8888,Number(cups)||0))};
  try{
-  try{
-   await appwriteTables.updateRow({databaseId:APPWRITE_DATABASE_ID,tableId:APPWRITE_TABLE_ID,rowId:appwriteUser.$id,data});
-  }catch(updateError){
-   if(updateError.code!==404)throw updateError;
-   await appwriteTables.createRow({
-    databaseId:APPWRITE_DATABASE_ID,tableId:APPWRITE_TABLE_ID,rowId:appwriteUser.$id,data,
-    permissions:[
-     Appwrite.Permission.read(Appwrite.Role.any()),
-     Appwrite.Permission.update(Appwrite.Role.user(appwriteUser.$id))
-    ]
-   });
-  }
-  return true;
- }catch(e){appwriteLastError=(e&&e.message)||String(e);console.error('Appwrite score save:',e);return false}
+  try{await appwriteTables.updateRow({databaseId:APPWRITE_DATABASE_ID,tableId:APPWRITE_TABLE_ID,rowId:appwriteUser.$id,data})}
+  catch(e){if(Number(e.code)!==404)throw e;await appwriteTables.createRow({databaseId:APPWRITE_DATABASE_ID,tableId:APPWRITE_TABLE_ID,rowId:appwriteUser.$id,data,permissions:[Appwrite.Permission.read(Appwrite.Role.any()),Appwrite.Permission.update(Appwrite.Role.user(appwriteUser.$id))]})}
+  appwriteLastError='';return true;
+ }catch(e){appwriteLastError=(e&&e.message)||String(e);console.error('Appwrite save:',e);return false}
 }
 async function loadLeaderboard(){
- if(!navigator.onLine){rankOffline('اینترنت شما خاموش است! لطفاً اینترنت خود را روشن کنید.');return}
  $('pc').innerHTML='<p>در حال دریافت جدول آنلاین...</p>';
- const ready=await initOnline();
- if(!ready){rankOffline('اتصال به سرور برقرار نشد. اتصال اینترنت و تنظیمات Web Platform را بررسی کن.');return}
+ if(!await initOnline()){rankOffline(appwriteLastError||'اتصال به سرور برقرار نشد.');return}
+ const saved=await saveOnlineScore();
  try{
-  const saved=await saveOnlineScore();
   let players=[],offset=0,page;
-  do{
-   page=await appwriteTables.listRows({
-    databaseId:APPWRITE_DATABASE_ID,tableId:APPWRITE_TABLE_ID,
-    queries:[Appwrite.Query.orderDesc('cups'),Appwrite.Query.orderAsc('name'),Appwrite.Query.limit(100),Appwrite.Query.offset(offset)]
-   });
-   players.push(...page.rows.map(r=>({id:r.$id,name:String(r.name||'بازیکن').slice(0,16),cups:Math.max(0,Number(r.cups)||0)})));
-   offset+=page.rows.length;
-  }while(page.rows.length===100&&offset<page.total);
+  do{page=await appwriteTables.listRows({databaseId:APPWRITE_DATABASE_ID,tableId:APPWRITE_TABLE_ID,queries:[Appwrite.Query.orderDesc('cups'),Appwrite.Query.orderAsc('name'),Appwrite.Query.limit(100),Appwrite.Query.offset(offset)]});players.push(...page.rows.map(r=>({id:r.$id,name:String(r.name||'بازیکن').slice(0,16),cups:Math.max(0,Number(r.cups)||0)})));offset+=page.rows.length}while(page.rows.length===100&&offset<page.total);
   players.sort((a,b)=>b.cups-a.cups||a.name.localeCompare(b.name,'fa')||a.id.localeCompare(b.id));
-  const top=players.slice(0,3);
-  const mine=players.find(p=>p.id===appwriteUser.$id);
-  const myRank=mine?players.findIndex(p=>p.id===appwriteUser.$id)+1:'—';
-  const medals=['🥇','🥈','🥉'];
+  const top=players.slice(0,3),mine=players.find(p=>p.id===appwriteUser.$id),myRank=mine?players.findIndex(p=>p.id===appwriteUser.$id)+1:'—',medals=['🥇','🥈','🥉'];
   let html='<h3>🏆 سه نفر برتر</h3>';
-  if(top.length){html+=top.map((p,i)=>'<div class="item"><span>'+medals[i]+' '+escapeRankName(p.name)+'</span><b>'+p.cups.toLocaleString('fa-IR')+' جام</b></div>').join('')}
-  else html+='<p>هنوز بازیکنی ثبت نشده است.</p>';
+  html+=top.length?top.map((p,i)=>'<div class="item"><span>'+medals[i]+' '+escapeRankName(p.name)+'</span><b>'+p.cups.toLocaleString('fa-IR')+' جام</b></div>').join(''):'<p>هنوز بازیکنی ثبت نشده است.</p>';
   html+='<h3 style="margin-top:20px">رتبه‌ی شما</h3>';
   html+=mine?'<div class="item" style="border:1px solid #d5c78d;border-radius:10px;padding:12px"><span>رتبه '+Number(myRank).toLocaleString('fa-IR')+' — '+escapeRankName(mine.name)+'</span><b>'+mine.cups.toLocaleString('fa-IR')+' جام</b></div>':'<p>هنوز امتیازی برای شما ثبت نشده است.</p>';
   html+='<p class="sub">امتیازها پس از پیروزی در هر مرحله به‌روزرسانی می‌شوند.</p>';
-  if(!saved)html+='<p style="color:#ffcf80;font-size:12px">ثبت جام‌ها انجام نشد: '+escapeRankName(appwriteLastError||'خطای نامشخص')+'</p>';
+  if(!saved)html+='<p style="color:#ffcf80;font-size:12px">ذخیره آنلاین انجام نشد: '+escapeRankName(appwriteLastError||'خطای نامشخص')+'</p>';
   $('pc').innerHTML=html;
- }catch(e){console.error('Appwrite leaderboard:',e);rankOffline('دریافت جدول با خطا روبه‌رو شد. لطفاً تنظیمات دسترسی جدول را بررسی کن و دوباره تلاش کن.')}
+ }catch(e){appwriteLastError=(e&&e.message)||String(e);console.error('Appwrite leaderboard:',e);rankOffline('خطا در دریافت جدول: '+appwriteLastError)}
 }
 function escapeRankName(v){return String(v).replace(/[&<>"]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]))}
 addEventListener('online',()=>{if($('panel').style.display==='flex'&&$('pt').textContent==='جدول امتیازات')loadLeaderboard()});
@@ -149,31 +118,9 @@ function resetAll(){
 function pause(){if(playing&&!over){act=false;paused=true;$('pause').style.display='flex'}}function resume(){paused=false;hide('pause')}function settings(){hide('pause');$('settings').style.display='flex'}
 function restart(){hide('pause');paused=false;wave=1;setStageAmmo();foes=[];pulses=[];playerShots=[];over=false;reset();beginWave()}
 function menu(){act=false;playing=false;paused=false;hide('pause');hide('settings');hide('result');hide('panel');controls(false);$('menu').style.display='flex';menuStats()}
-async function registerName(){const value=($('name').value||'').trim().slice(0,16);if(!value){$('nameStatus').textContent='لطفاً یک نام وارد کن.';return}localStorage.player=value;$('name').value=value;$('nameStatus').textContent='نام روی دستگاه ذخیره شد؛ در حال ثبت آنلاین...';if(navigator.onLine){const ok=await saveOnlineScore();$('nameStatus').textContent=ok?'نام با موفقیت در جدول آنلاین ثبت شد.':'نام روی دستگاه ذخیره شد؛ ثبت آنلاین ناموفق بود: '+(appwriteLastError||'اتصال به سرور برقرار نشد.')}else{$('nameStatus').textContent='نام روی دستگاه ذخیره شد؛ برای ثبت در جدول، اینترنت را روشن کن.'}}
 async function syncScore(){return await saveOnlineScore()}
-function finish(win){
- if(over)return;
- over=true;
- if(win){
-  let reward=5000*stage+10000;
-  coins+=reward;
-  cups+=stage;
-  unlock=Math.max(unlock,Math.min(128,stage+1));
-  $('rt').textContent='فرمانده برنده شدی یا حسین (ع)';
-  $('rr').textContent='پاداش: '+reward+' سکه و '+stage+' جام';
- }else{
-  $('rt').textContent='شهید شدی یا زهرا (س)';
-  $('rr').textContent='برای تلاش دوباره، شروع مجدد را بزن.';
- }
- localStorage.coins=coins;localStorage.cups=cups;localStorage.unlock=unlock;
- menuStats();
- if(win&&navigator.onLine){
-  syncScore().then(ok=>{
-   $('rr').textContent += ok?' | جام‌ها در جدول آنلاین ثبت شد.':' | ثبت آنلاین ناموفق بود: '+(appwriteLastError||'خطای نامشخص');
-  });
- }
- $('result').style.display='flex';
-}
+async function registerName(){const value=($('name').value||'').trim().slice(0,16);if(!value){$('nameStatus').textContent='لطفاً یک نام وارد کن.';return}localStorage.player=value;$('name').value=value;$('nameStatus').textContent='نام ذخیره شد؛ در حال ثبت آنلاین...';const ok=await saveOnlineScore();$('nameStatus').textContent=ok?'نام با موفقیت در جدول آنلاین ثبت شد.':'نام روی این دستگاه ذخیره شد؛ ثبت آنلاین ناموفق بود: '+(appwriteLastError||'خطای نامشخص')}
+function finish(win){if(over)return;over=true;if(win){let reward=5000*stage+10000;coins+=reward;cups+=stage;unlock=Math.max(unlock,Math.min(128,stage+1));$('rt').textContent='فرمانده برنده شدی یا حسین (ع)';$('rr').textContent='پاداش: '+reward+' سکه و '+stage+' جام'}else{$('rt').textContent='شهید شدی یا زهرا (س)';$('rr').textContent='برای تلاش دوباره، شروع مجدد را بزن.'}localStorage.coins=coins;localStorage.cups=cups;localStorage.unlock=unlock;menuStats();$('result').style.display='flex';if(win)syncScore().then(ok=>{$('rr').textContent += ok?' | جام‌ها در جدول آنلاین ثبت شد.':' | ثبت آنلاین ناموفق بود: '+(appwriteLastError||'خطای نامشخص')})}
 function next(){if(p.hp>0&&stage<128){stage++;wave=1;setStageAmmo();foes=[];pulses=[];playerShots=[];over=false;reset();hide('result');beginWave()}else menu()}
 function vehicle(e){x.save();x.translate(e.x,e.y);x.scale(-1,1);x.fillStyle='#111';x.fillRect(-24,8,48,9);x.fillStyle=e.type==='tank'?'#58605a':e.type==='apc'?'#73745b':'#9a8153';x.fillRect(-23,-8,46,19);if(e.type==='tank'){x.fillRect(-12,-16,26,12);x.fillRect(-29,-3,31,4)}else if(e.type==='apc'){x.fillRect(-12,-14,24,7)}else{x.fillRect(-15,-15,29,6)}x.fillStyle='#d5ad85';x.beginPath();x.arc(0,-12,4,0,7);x.fill();x.fillStyle='#111';x.fillRect(-3,-13,2,1);x.fillRect(2,-13,2,1);x.restore()}
 function drawPlayer(){
