@@ -23,7 +23,7 @@
 <p><button id="guideReadBtn" type="button">خواندم؛ ورود به بازی</button></p>
 </div></div>
 
-<div id="menu" style="display:none"><div id="box"><div id="balances"><div class="bal">🪙 سکه<br><b id="mc">۰</b></div><div class="bal">🏆 جام<br><b id="mt">۰</b></div></div><h1>WORLD WAR</h1><p class="sub">نام بازیکن <input id="name" value="سرباز" maxlength="16" style="width:90px;padding:6px"><button onclick="avatars()">انتخاب آواتار</button></p><p id="avlabel" class="sub">🇮🇷 پرچم ایران</p><div class="grid"><button onclick="start()">شروع بازی</button><button onclick="panel('stages')">مراحل</button><button onclick="panel('shop')">اسلحه‌خانه</button><button onclick="panel('heroes')">قهرمانان</button><button onclick="panel('rank')">جدول امتیازات</button><button onclick="panel('creator')">سازندگان</button></div><div style="display:flex;justify-content:flex-start;margin-top:10px"><button id="resetOpenBtn" type="button">ریست</button></div><p class="sub">جوی‌استیک چپ: حرکت | راست: جهت نشانه‌گیری | دکمه شلیک: پرتاب پالس</p></div></div>
+<div id="menu" style="display:none"><div id="box"><div id="balances"><div class="bal">🪙 سکه<br><b id="mc">۰</b></div><div class="bal">🏆 جام<br><b id="mt">۰</b></div></div><h1>WORLD WAR</h1><p class="sub">نام بازیکن <span style="display:inline-flex;align-items:center;gap:6px;direction:ltr"><input id="name" value="سرباز" maxlength="16" style="width:110px;padding:7px;direction:rtl"><button id="nameSaveBtn" type="button" style="width:76px;height:38px;padding:4px;border-radius:6px">ثبت اسم</button></span> <button onclick="avatars()">انتخاب آواتار</button><span id="nameStatus" style="display:block;font-size:11px;margin-top:5px;color:#c6d3ca"></span></p><p id="avlabel" class="sub">🇮🇷 پرچم ایران</p><div class="grid"><button onclick="start()">شروع بازی</button><button onclick="panel('stages')">مراحل</button><button onclick="panel('shop')">اسلحه‌خانه</button><button onclick="panel('heroes')">قهرمانان</button><button onclick="panel('rank')">جدول امتیازات</button><button onclick="panel('creator')">سازندگان</button></div><div style="display:flex;justify-content:flex-start;margin-top:10px"><button id="resetOpenBtn" type="button">ریست</button></div><p class="sub">جوی‌استیک چپ: حرکت | راست: جهت نشانه‌گیری | دکمه شلیک: پرتاب پالس</p></div></div>
 <div id="panel" style="display:none"><div id="box"><h2 id="pt"></h2><div id="pc"></div><button onclick="hide('panel')">بازگشت</button></div></div>
 <div id="avatars" style="display:none"><div id="box"><h2>انتخاب آواتار</h2><div class="grid"><button onclick="choose('🇮🇷 پرچم ایران')">🇮🇷<br>پرچم ایران<br>اینو می‌خوام</button><button onclick="choose('🕊️ رهبر شهید')">🕊️<br>رهبر شهید<br>اینو می‌خوام</button><button onclick="choose('👤 آیت‌الله مجتبی خامنه‌ای')">👤<br>آیت‌الله مجتبی خامنه‌ای<br>اینو می‌خوام</button></div><button onclick="hide('avatars')">بازگشت</button></div></div>
 <div id="pause" style="display:none"><div id="box"><h2>بازی متوقف شد</h2><div class="stack"><button onclick="resume()">ادامه بازی</button><button onclick="restart()">شروع مجدد</button><button onclick="settings()">تنظیمات</button><button onclick="menu()">منوی بازی</button></div></div></div>
@@ -53,7 +53,7 @@ function beginWave(){
 }
 function controls(v){['game','hud','hint','move','aim','action','pauseBtn','ammo'].forEach(id=>$(id).style.display=v?(id==='hud'?'flex':'block'):'none');updateAmmo()}
 function menuStats(){$('mc').textContent=coins.toLocaleString('fa-IR');$('mt').textContent=cups.toLocaleString('fa-IR');$('avlabel').textContent=av}
-function start(){localStorage.player=$('name').value;stage=Math.min(unlock,128);wave=1;setStageAmmo();foes=[];pulses=[];playerShots=[];over=false;paused=false;playing=true;reset();$('menu').style.display='none';$('result').style.display='none';beginWave();controls(true)}
+function start(){if(!localStorage.player){localStorage.player='سرباز'}$('name').value=localStorage.player;stage=Math.min(unlock,128);wave=1;setStageAmmo();foes=[];pulses=[];playerShots=[];over=false;paused=false;playing=true;reset();$('menu').style.display='none';$('result').style.display='none';beginWave();controls(true)}
 const APPWRITE_ENDPOINT='https://fra.cloud.appwrite.io/v1';
 const APPWRITE_PROJECT_ID='6b2786bb0015d805ccbd';
 const APPWRITE_DATABASE_ID='6b278935003d80418425';
@@ -79,7 +79,7 @@ function rankOffline(message){
 async function saveOnlineScore(){
  if(!navigator.onLine)return false;
  if(!await initOnline())return false;
- const playerName=($('name').value||localStorage.player||'سرباز').trim().slice(0,16)||'سرباز';
+ const playerName=(localStorage.player||'سرباز').trim().slice(0,16)||'سرباز';
  localStorage.player=playerName;
  const data={name:playerName,cups:Math.max(0,Math.min(8888,Number(cups)||0))};
  try{
@@ -149,7 +149,7 @@ function resetAll(){
 function pause(){if(playing&&!over){act=false;paused=true;$('pause').style.display='flex'}}function resume(){paused=false;hide('pause')}function settings(){hide('pause');$('settings').style.display='flex'}
 function restart(){hide('pause');paused=false;wave=1;setStageAmmo();foes=[];pulses=[];playerShots=[];over=false;reset();beginWave()}
 function menu(){act=false;playing=false;paused=false;hide('pause');hide('settings');hide('result');hide('panel');controls(false);$('menu').style.display='flex';menuStats()}
-async function syncScore(){await saveOnlineScore()}
+async function registerName(){const value=($('name').value||'').trim().slice(0,16);if(!value){$('nameStatus').textContent='لطفاً یک نام وارد کن.';return}localStorage.player=value;$('name').value=value;$('nameStatus').textContent='نام روی دستگاه ذخیره شد؛ در حال ثبت آنلاین...';if(navigator.onLine){const ok=await saveOnlineScore();$('nameStatus').textContent=ok?'نام با موفقیت در جدول آنلاین ثبت شد.':'نام روی دستگاه ذخیره شد؛ ثبت آنلاین ناموفق بود: '+(appwriteLastError||'اتصال به سرور برقرار نشد.')}else{$('nameStatus').textContent='نام روی دستگاه ذخیره شد؛ برای ثبت در جدول، اینترنت را روشن کن.'}}\nasync function syncScore(){await saveOnlineScore()}
 function finish(win){if(over)return;over=true;if(win){let reward=5000*stage+10000;coins+=reward;cups+=stage;unlock=Math.max(unlock,Math.min(128,stage+1));$('rt').textContent='فرمانده برنده شدی یا حسین (ع)';$('rr').textContent='پاداش: '+reward+' سکه و '+stage+' جام'}else{$('rt').textContent='شهید شدی یا زهرا (س)';$('rr').textContent='برای تلاش دوباره، شروع مجدد را بزن.'}localStorage.coins=coins;localStorage.cups=cups;localStorage.unlock=unlock;menuStats();if(win&&navigator.onLine)syncScore().then(ok=>{$('rr').textContent += ok?' | جام‌ها در جدول آنلاین ثبت شد.':' | ثبت آنلاین ناموفق بود؛ متن خطا را در جدول امتیازات ببین.'});$('result').style.display='flex'}
 function next(){if(p.hp>0&&stage<128){stage++;wave=1;setStageAmmo();foes=[];pulses=[];playerShots=[];over=false;reset();hide('result');beginWave()}else menu()}
 function vehicle(e){x.save();x.translate(e.x,e.y);x.scale(-1,1);x.fillStyle='#111';x.fillRect(-24,8,48,9);x.fillStyle=e.type==='tank'?'#58605a':e.type==='apc'?'#73745b':'#9a8153';x.fillRect(-23,-8,46,19);if(e.type==='tank'){x.fillRect(-12,-16,26,12);x.fillRect(-29,-3,31,4)}else if(e.type==='apc'){x.fillRect(-12,-14,24,7)}else{x.fillRect(-15,-15,29,6)}x.fillStyle='#d5ad85';x.beginPath();x.arc(0,-12,4,0,7);x.fill();x.fillStyle='#111';x.fillRect(-3,-13,2,1);x.fillRect(2,-13,2,1);x.restore()}
@@ -194,7 +194,7 @@ Object.assign(window,{start,panel,avatars,choose,hide,buy,pickStage,pause,resume
 $('resetOpenBtn').addEventListener('click',showResetConfirm);
 $('resetYesBtn').addEventListener('click',resetAll);
 $('resetNoBtn').addEventListener('click',cancelReset);
-$('guideReadBtn').addEventListener('click',()=>{hide('guide');$('menu').style.display='flex';menuStats()});
+$('guideReadBtn').addEventListener('click',()=>{hide('guide');$('menu').style.display='flex';menuStats()});\n$('nameSaveBtn').addEventListener('click',registerName);\n$('name').addEventListener('keydown',e=>{if(e.key==='Enter')registerName()});
 $('name').value=localStorage.player||'سرباز';menuStats();requestAnimationFrame(loop);
 })();
 </script></body></html>
