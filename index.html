@@ -60,13 +60,13 @@ const APPWRITE_DATABASE_ID='6b278935003d80418425';
 const APPWRITE_TABLE_ID='6b2789b0001ee2a1bbf0';
 let appwriteClient=null,appwriteAccount=null,appwriteTables=null,appwriteUser=null,appwriteLastError='';
 async function initOnline(){
- if(!navigator.onLine)return false;
+ if(!navigator.onLine){appwriteLastError='اینترنت در دسترس نیست.';return false}
  try{
   if(typeof Appwrite==='undefined')throw new Error('کتابخانه اتصال آنلاین بارگذاری نشد.');
   if(!appwriteClient){appwriteClient=new Appwrite.Client().setEndpoint(APPWRITE_ENDPOINT).setProject(APPWRITE_PROJECT_ID);appwriteAccount=new Appwrite.Account(appwriteClient);appwriteTables=new Appwrite.TablesDB(appwriteClient)}
-  try{appwriteUser=await appwriteAccount.get()}catch(e){await appwriteAccount.createAnonymousSession();appwriteUser=await appwriteAccount.get()}
+  try{appwriteUser=await appwriteAccount.get()}catch(e){try{await appwriteAccount.createAnonymousSession();appwriteUser=await appwriteAccount.get()}catch(sessionError){sessionError.onlineStep='ورود ناشناس به Appwrite';throw sessionError}}
   return true;
- }catch(e){appwriteLastError=(e&&e.message)||String(e);console.error('Appwrite connection:',e);return false}
+ }catch(e){const code=e&&e.code?String(e.code):'بدون کد';const type=e&&e.type?String(e.type):'بدون نوع';appwriteLastError=(e&&e.onlineStep?e.onlineStep+' | ':'اتصال به Appwrite | ')+'کد: '+code+' | نوع: '+type+' | '+((e&&e.message)||String(e));console.error('Appwrite connection:',e);return false}
 }
 function rankOffline(message){$('pc').innerHTML='<div style="padding:18px 8px;line-height:2"><h3>📡 اتصال برقرار نشد</h3><p>'+escapeRankName(message)+'</p></div>'}
 async function saveOnlineScore(){
@@ -132,6 +132,8 @@ function drawPlayer(){
  x.fillStyle='#242b2a';x.fillRect(p.x-13,p.y+22,10,5);x.fillRect(p.x+5,p.y+22,10,5);
  x.fillStyle=coat;x.fillRect(p.x-10,p.y-10,20,23);
  x.strokeStyle=coat;x.lineWidth=6;x.beginPath();x.moveTo(p.x-8,p.y-5);x.lineTo(p.x-17,p.y+5);x.moveTo(p.x+8,p.y-5);x.lineTo(p.x+17,p.y+3);x.stroke();
+ // Stylized fictional pulse blaster, purely decorative game artwork.
+ x.save();x.translate(p.x+14,p.y+1);x.fillStyle='#252d35';x.fillRect(-2,-5,18,8);x.fillStyle='#4b5964';x.fillRect(2,-7,10,3);x.fillStyle='#54c9d8';x.fillRect(13,-3,5,3);x.fillStyle='#303943';x.fillRect(3,2,5,7);x.fillStyle='#9aa9ad';x.fillRect(0,-2,3,2);x.restore();
  x.fillStyle=face;x.beginPath();x.arc(p.x,p.y-17,9,0,Math.PI*2);x.fill();
  x.fillStyle=av.includes('رهبر')?'#e8e8e8':'#30352e';x.beginPath();x.arc(p.x,p.y-21,9,Math.PI,Math.PI*2);x.fill();
  x.fillStyle='#202020';x.fillRect(p.x-4,p.y-18,2,2);x.fillRect(p.x+2,p.y-18,2,2);
