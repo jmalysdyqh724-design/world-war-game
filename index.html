@@ -58,7 +58,7 @@ const APPWRITE_ENDPOINT='https://fra.cloud.appwrite.io/v1';
 const APPWRITE_PROJECT_ID='6b2786bb0015d805ccbd';
 const APPWRITE_DATABASE_ID='6b278935003d80418425';
 const APPWRITE_TABLE_ID='6b2789b0001ee2a1bbf0';
-let appwriteReady=false,appwriteUser=null,appwriteClient=null,appwriteAccount=null,appwriteTables=null;
+let appwriteReady=false,appwriteUser=null,appwriteClient=null,appwriteAccount=null,appwriteTables=null,appwriteLastError='';
 async function initOnline(){
  if(!navigator.onLine)return false;
  try{
@@ -96,7 +96,7 @@ async function saveOnlineScore(){
    });
   }
   return true;
- }catch(e){console.error('Appwrite score save:',e);return false}
+ }catch(e){appwriteLastError=(e&&e.message)||String(e);console.error('Appwrite score save:',e);return false}
 }
 async function loadLeaderboard(){
  if(!navigator.onLine){rankOffline('اینترنت شما خاموش است! لطفاً اینترنت خود را روشن کنید.');return}
@@ -104,7 +104,7 @@ async function loadLeaderboard(){
  const ready=await initOnline();
  if(!ready){rankOffline('اتصال به سرور برقرار نشد. اتصال اینترنت و تنظیمات Web Platform را بررسی کن.');return}
  try{
-  await saveOnlineScore();
+  const saved=await saveOnlineScore();
   let players=[],offset=0,page;
   do{
    page=await appwriteTables.listRows({
@@ -124,7 +124,8 @@ async function loadLeaderboard(){
   else html+='<p>هنوز بازیکنی ثبت نشده است.</p>';
   html+='<h3 style="margin-top:20px">رتبه‌ی شما</h3>';
   html+=mine?'<div class="item" style="border:1px solid #d5c78d;border-radius:10px;padding:12px"><span>رتبه '+Number(myRank).toLocaleString('fa-IR')+' — '+escapeRankName(mine.name)+'</span><b>'+mine.cups.toLocaleString('fa-IR')+' جام</b></div>':'<p>هنوز امتیازی برای شما ثبت نشده است.</p>';
-  html+='<p class="sub">امتیازها پس از پیروزی در هر مرحله به‌روزرسانی می‌شوند.</p><button onclick="hide(\'panel\')">بازگشت</button>';
+  html+='<p class="sub">امتیازها پس از پیروزی در هر مرحله به‌روزرسانی می‌شوند.</p>';
+  if(!saved)html+='<p style="color:#ffcf80;font-size:12px">ثبت جام‌ها انجام نشد: '+escapeRankName(appwriteLastError||'خطای نامشخص')+'</p>';
   $('pc').innerHTML=html;
  }catch(e){console.error('Appwrite leaderboard:',e);rankOffline('دریافت جدول با خطا روبه‌رو شد. لطفاً تنظیمات دسترسی جدول را بررسی کن و دوباره تلاش کن.')}
 }
@@ -149,7 +150,7 @@ function pause(){if(playing&&!over){act=false;paused=true;$('pause').style.displ
 function restart(){hide('pause');paused=false;wave=1;setStageAmmo();foes=[];pulses=[];playerShots=[];over=false;reset();beginWave()}
 function menu(){act=false;playing=false;paused=false;hide('pause');hide('settings');hide('result');hide('panel');controls(false);$('menu').style.display='flex';menuStats()}
 async function syncScore(){await saveOnlineScore()}
-function finish(win){if(over)return;over=true;if(win){let reward=5000*stage+10000;coins+=reward;cups+=stage;unlock=Math.max(unlock,Math.min(128,stage+1));$('rt').textContent='فرمانده برنده شدی یا حسین (ع)';$('rr').textContent='پاداش: '+reward+' سکه و '+stage+' جام'}else{$('rt').textContent='شهید شدی یا زهرا (س)';$('rr').textContent='برای تلاش دوباره، شروع مجدد را بزن.'}localStorage.coins=coins;localStorage.cups=cups;localStorage.unlock=unlock;menuStats();if(win&&navigator.onLine)syncScore();$('result').style.display='flex'}
+function finish(win){if(over)return;over=true;if(win){let reward=5000*stage+10000;coins+=reward;cups+=stage;unlock=Math.max(unlock,Math.min(128,stage+1));$('rt').textContent='فرمانده برنده شدی یا حسین (ع)';$('rr').textContent='پاداش: '+reward+' سکه و '+stage+' جام'}else{$('rt').textContent='شهید شدی یا زهرا (س)';$('rr').textContent='برای تلاش دوباره، شروع مجدد را بزن.'}localStorage.coins=coins;localStorage.cups=cups;localStorage.unlock=unlock;menuStats();if(win&&navigator.onLine)syncScore().then(ok=>{$('rr').textContent += ok?' | جام‌ها در جدول آنلاین ثبت شد.':' | ثبت آنلاین ناموفق بود؛ متن خطا را در جدول امتیازات ببین.'});$('result').style.display='flex'}
 function next(){if(p.hp>0&&stage<128){stage++;wave=1;setStageAmmo();foes=[];pulses=[];playerShots=[];over=false;reset();hide('result');beginWave()}else menu()}
 function vehicle(e){x.save();x.translate(e.x,e.y);x.scale(-1,1);x.fillStyle='#111';x.fillRect(-24,8,48,9);x.fillStyle=e.type==='tank'?'#58605a':e.type==='apc'?'#73745b':'#9a8153';x.fillRect(-23,-8,46,19);if(e.type==='tank'){x.fillRect(-12,-16,26,12);x.fillRect(-29,-3,31,4)}else if(e.type==='apc'){x.fillRect(-12,-14,24,7)}else{x.fillRect(-15,-15,29,6)}x.fillStyle='#d5ad85';x.beginPath();x.arc(0,-12,4,0,7);x.fill();x.fillStyle='#111';x.fillRect(-3,-13,2,1);x.fillRect(2,-13,2,1);x.restore()}
 function drawPlayer(){
