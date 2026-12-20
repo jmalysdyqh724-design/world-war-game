@@ -89,7 +89,7 @@ async function loadLeaderboard(){
  const saved=await saveOnlineScore();
  try{
   let players=[],offset=0,page;
-  do{page=await appwriteTables.listRows({databaseId:APPWRITE_DATABASE_ID,tableId:APPWRITE_TABLE_ID,queries:[Appwrite.Query.orderDesc('cups'),Appwrite.Query.orderAsc('name'),Appwrite.Query.limit(100),Appwrite.Query.offset(offset)]});players.push(...page.rows.map(r=>({id:r.$id,name:String(r.name||'بازیکن').slice(0,16),cups:Math.max(0,Number(r.cups)||0)})));offset+=page.rows.length}while(page.rows.length===100&&offset<page.total);
+  do{page=await appwriteTables.listRows({databaseId:APPWRITE_DATABASE_ID,tableId:APPWRITE_TABLE_ID,queries:[Appwrite.Query.orderDesc('cups'),Appwrite.Query.orderAsc('name'),Appwrite.Query.limit(100),Appwrite.Query.offset(offset)]});players.push(...page.rows.filter(r=>String(r.$id||'').startsWith('ww2_')).map(r=>({id:r.$id,name:String(r.name||'بازیکن').slice(0,16),cups:Math.max(0,Number(r.cups)||0)})));offset+=page.rows.length}while(page.rows.length===100&&offset<page.total);
   players.sort((a,b)=>b.cups-a.cups||a.name.localeCompare(b.name,'fa')||a.id.localeCompare(b.id));
   const top=players.slice(0,3),mine=players.find(p=>p.id===onlineRowId()),myRank=mine?players.findIndex(p=>p.id===onlineRowId())+1:'—',medals=['🥇','🥈','🥉'];
   let html='<h3>🏆 سه نفر برتر</h3>';
