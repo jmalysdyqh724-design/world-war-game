@@ -54,7 +54,52 @@ function beginWave(){
 function controls(v){['game','hud','hint','move','aim','action','pauseBtn','ammo'].forEach(id=>$(id).style.display=v?(id==='hud'?'flex':'block'):'none');updateAmmo()}
 function menuStats(){$('mc').textContent=coins.toLocaleString('fa-IR');$('mt').textContent=cups.toLocaleString('fa-IR');$('avlabel').textContent=av}
 function start(){localStorage.player=$('name').value;stage=Math.min(unlock,128);wave=1;setStageAmmo();foes=[];pulses=[];playerShots=[];over=false;paused=false;playing=true;reset();$('menu').style.display='none';$('result').style.display='none';beginWave();controls(true)}
-function panel(t){$('panel').style.display='flex';let title='',s='';if(t==='stages'){title='مراحل';s='مرحله‌های باز: '+unlock+' از ۱۲۸<br><button onclick="window.pickStage('+unlock+')">شروع مرحله '+unlock+'</button>'}if(t==='shop'){title='اسلحه‌خانه و ابزارها';let a=[['تپانچه کمری',0],['کلاشینکف',5000],['ژ۳',10000],['ام۱۶',15000],['شات‌گان',20000],['تفنگ تک‌تیرانداز',25000],['مسلسل سبک',30000],['هفت‌تیر',35000],['تفنگ نیمه‌خودکار',40000],['نارنجک ×۳',8000]];s=a.map(([n,v])=>`<div class="item"><span>${n} — ${v||'رایگان'} سکه</span><button ${tool===n?'disabled style="background:#a07825;border-color:#ffe08a"':''} onclick="window.buy('${n}',${v})">${tool===n?'انتخاب شده':'خرید / انتخاب'}</button></div>`).join('')+'<p>سکه: '+coins+' | نارنجک: '+grenades+'</p>'}if(t==='heroes'){title='قهرمانان';s=['شهید چایچی','شهید رمضانی','شهید عجمیان','شهید علی‌وردی','شهید حاجی‌زاده','شهید تنگسیری','شهید شمخانی','شهید باقری','شهید پاکپور','شهید موسوی','شهید سلیمانی','شهید خامنه‌ای'].map((n,i)=>{let ok=unlock>=[1,8,14,20,30,40,50,60,70,80,88,120][i];return `<div class="item"><span>${n}</span>${ok?`<button ${localStorage.hero===n?'disabled style="background:#a07825;border-color:#ffe08a"':''} onclick="window.selectHero('${n}')">${localStorage.hero===n?'انتخاب شده':'اینو می‌خوام'}</button>`:'<span>قفل</span>'}</div>`}).join('')}if(t==='rank'){title='جدول امتیازات';s='جام‌های ثبت‌شده: '+cups+'<p>جدول این نسخه محلی است.</p>'}if(t==='creator'){title='سازندگان';s='طراح: امیرعلی زیوری'}$('pt').textContent=title;$('pc').innerHTML=s}
+const firebaseConfig={apiKey:"YOUR_FIREBASE_API_KEY",authDomain:"YOUR_PROJECT.firebaseapp.com",projectId:"YOUR_PROJECT_ID"};
+let onlineReady=false,onlineUser=null;
+function firebaseAvailable(){return typeof firebase!=='undefined'&&firebaseConfig.apiKey!=='YOUR_FIREBASE_API_KEY'&&firebaseConfig.projectId!=='YOUR_PROJECT_ID'}
+async function initOnline(){
+ if(!navigator.onLine||!firebaseAvailable())return false;
+ try{
+  if(!firebase.apps.length)firebase.initializeApp(firebaseConfig);
+  const auth=firebase.auth();
+  if(!auth.currentUser)await auth.signInAnonymously();
+  onlineUser=auth.currentUser;
+  onlineReady=true;
+  return true;
+ }catch(e){onlineReady=false;return false}
+}
+function rankOffline(message){
+ $('pc').innerHTML='<div style="padding:18px 8px;line-height:2"><h3>📡 اتصال اینترنت برقرار نیست</h3><p>'+message+'</p><button onclick="hide(\'panel\')">بازگشت</button></div>';
+}
+async function loadLeaderboard(){
+ if(!navigator.onLine){rankOffline('اینترنت شما خاموش است! لطفاً اینترنت خود را روشن کنید.');return}
+ if(!firebaseAvailable()){rankOffline('اتصال جدول آنلاین هنوز تنظیم نشده است.');return}
+ $('pc').innerHTML='<p>در حال دریافت جدول آنلاین...</p>';
+ const ready=await initOnline();
+ if(!ready){rankOffline('اتصال به جدول امتیازات ممکن نشد. اینترنت را بررسی کن و دوباره وارد شو.');return}
+ try{
+  const db=firebase.firestore();
+  const playerName=($('name').value||localStorage.player||'سرباز').trim().slice(0,16)||'سرباز';
+  await db.collection('players').doc(onlineUser.uid).set({name:playerName,cups:Number(cups)||0,updatedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});
+  const snap=await db.collection('players').get();
+  const players=snap.docs.map(d=>({id:d.id,name:String(d.data().name||'بازیکن').slice(0,16),cups:Math.max(0,Number(d.data().cups)||0)}));
+  players.sort((a,b)=>b.cups-a.cups||a.name.localeCompare(b.name,'fa'));
+  const top=players.slice(0,3);
+  const mine=players.find(p=>p.id===onlineUser.uid);
+  const myRank=mine?players.findIndex(p=>p.id===onlineUser.uid)+1:'—';
+  const medals=['🥇','🥈','🥉'];
+  let html='<h3>🏆 سه نفر برتر</h3>';
+  if(top.length){html+=top.map((p,i)=>'<div class="item"><span>'+medals[i]+' '+escapeRankName(p.name)+'</span><b>'+p.cups.toLocaleString('fa-IR')+' جام</b></div>').join('')}
+  else html+='<p>هنوز بازیکنی ثبت نشده است.</p>';
+  html+='<h3 style="margin-top:20px">رتبه‌ی شما</h3>';
+  html+=mine?'<div class="item" style="border:1px solid #d5c78d;border-radius:10px;padding:12px"><span>رتبه '+Number(myRank).toLocaleString('fa-IR')+' — '+escapeRankName(mine.name)+'</span><b>'+mine.cups.toLocaleString('fa-IR')+' جام</b></div>':'<p>هنوز امتیازی برای شما ثبت نشده است.</p>';
+  html+='<p class="sub">امتیازها پس از پیروزی در هر مرحله به‌روزرسانی می‌شوند.</p><button onclick="hide(\'panel\')">بازگشت</button>';
+  $('pc').innerHTML=html;
+ }catch(e){rankOffline('دریافت جدول با خطا روبه‌رو شد. لطفاً بعداً دوباره تلاش کن.')}
+}
+function escapeRankName(v){return String(v).replace(/[&<>"]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]))}
+addEventListener('online',()=>{if($('panel').style.display==='flex'&&$('pt').textContent==='جدول امتیازات')loadLeaderboard()});
+function panel(t){$('panel').style.display='flex';let title='',s='';if(t==='stages'){title='مراحل';s='مرحله‌های باز: '+unlock+' از ۱۲۸<br><button onclick="window.pickStage('+unlock+')">شروع مرحله '+unlock+'</button>'}if(t==='shop'){title='اسلحه‌خانه و ابزارها';let a=[['تپانچه کمری',0],['کلاشینکف',5000],['ژ۳',10000],['ام۱۶',15000],['شات‌گان',20000],['تفنگ تک‌تیرانداز',25000],['مسلسل سبک',30000],['هفت‌تیر',35000],['تفنگ نیمه‌خودکار',40000],['نارنجک ×۳',8000]];s=a.map(([n,v])=>`<div class="item"><span>${n} — ${v||'رایگان'} سکه</span><button ${tool===n?'disabled style="background:#a07825;border-color:#ffe08a"':''} onclick="window.buy('${n}',${v})">${tool===n?'انتخاب شده':'خرید / انتخاب'}</button></div>`).join('')+'<p>سکه: '+coins+' | نارنجک: '+grenades+'</p>'}if(t==='heroes'){title='قهرمانان';s=['شهید چایچی','شهید رمضانی','شهید عجمیان','شهید علی‌وردی','شهید حاجی‌زاده','شهید تنگسیری','شهید شمخانی','شهید باقری','شهید پاکپور','شهید موسوی','شهید سلیمانی','شهید خامنه‌ای'].map((n,i)=>{let ok=unlock>=[1,8,14,20,30,40,50,60,70,80,88,120][i];return `<div class="item"><span>${n}</span>${ok?`<button ${localStorage.hero===n?'disabled style="background:#a07825;border-color:#ffe08a"':''} onclick="window.selectHero('${n}')">${localStorage.hero===n?'انتخاب شده':'اینو می‌خوام'}</button>`:'<span>قفل</span>'}</div>`}).join('')}if(t==='rank'){title='جدول امتیازات';s='<p>در حال دریافت جدول آنلاین...</p>'}if(t==='creator'){title='سازندگان';s='طراح: امیرعلی زیوری'}$('pt').textContent=title;$('pc').innerHTML=s;if(t==='rank')loadLeaderboard()}
 function buy(n,v){if(n.includes('نارنجک')){if(coins>=v){coins-=v;grenades+=3;localStorage.grenades=grenades}}else if(coins>=v){coins-=v;tool=n;localStorage.tool=n}localStorage.coins=coins;panel('shop');menuStats()}
 function pickStage(n){stage=n;wave=1;setStageAmmo();foes=[];reset();playing=true;over=false;$('panel').style.display='none';$('menu').style.display='none';controls(true);beginWave()}
 function selectHero(n){localStorage.hero=n;av=n;localStorage.av=av;panel('heroes');menuStats()}function avatars(){$('avatars').style.display='flex'}function choose(v){av=v;localStorage.av=v;hide('avatars');menuStats()}function hide(id){$(id).style.display='none'}
@@ -72,7 +117,11 @@ function resetAll(){
 function pause(){if(playing&&!over){act=false;paused=true;$('pause').style.display='flex'}}function resume(){paused=false;hide('pause')}function settings(){hide('pause');$('settings').style.display='flex'}
 function restart(){hide('pause');paused=false;wave=1;setStageAmmo();foes=[];pulses=[];playerShots=[];over=false;reset();beginWave()}
 function menu(){act=false;playing=false;paused=false;hide('pause');hide('settings');hide('result');hide('panel');controls(false);$('menu').style.display='flex';menuStats()}
-function finish(win){if(over)return;over=true;if(win){let reward=5000*stage+10000;coins+=reward;cups+=stage;unlock=Math.max(unlock,Math.min(128,stage+1));$('rt').textContent='فرمانده برنده شدی یا حسین (ع)';$('rr').textContent='پاداش: '+reward+' سکه و '+stage+' جام'}else{$('rt').textContent='شهید شدی یا زهرا (س)';$('rr').textContent='برای تلاش دوباره، شروع مجدد را بزن.'}localStorage.coins=coins;localStorage.cups=cups;localStorage.unlock=unlock;menuStats();$('result').style.display='flex'}
+async function syncScore(){
+ if(!navigator.onLine||!firebaseAvailable())return;
+ try{if(await initOnline()){const n=($('name').value||localStorage.player||'سرباز').trim().slice(0,16)||'سرباز';await firebase.firestore().collection('players').doc(onlineUser.uid).set({name:n,cups:Number(cups)||0,updatedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true})}}catch(e){}
+}
+function finish(win){if(over)return;over=true;if(win){let reward=5000*stage+10000;coins+=reward;cups+=stage;unlock=Math.max(unlock,Math.min(128,stage+1));$('rt').textContent='فرمانده برنده شدی یا حسین (ع)';$('rr').textContent='پاداش: '+reward+' سکه و '+stage+' جام'}else{$('rt').textContent='شهید شدی یا زهرا (س)';$('rr').textContent='برای تلاش دوباره، شروع مجدد را بزن.'}localStorage.coins=coins;localStorage.cups=cups;localStorage.unlock=unlock;menuStats();if(win&&navigator.onLine)syncScore();$('result').style.display='flex'}
 function next(){if(p.hp>0&&stage<128){stage++;wave=1;setStageAmmo();foes=[];pulses=[];playerShots=[];over=false;reset();hide('result');beginWave()}else menu()}
 function vehicle(e){x.save();x.translate(e.x,e.y);x.scale(-1,1);x.fillStyle='#111';x.fillRect(-24,8,48,9);x.fillStyle=e.type==='tank'?'#58605a':e.type==='apc'?'#73745b':'#9a8153';x.fillRect(-23,-8,46,19);if(e.type==='tank'){x.fillRect(-12,-16,26,12);x.fillRect(-29,-3,31,4)}else if(e.type==='apc'){x.fillRect(-12,-14,24,7)}else{x.fillRect(-15,-15,29,6)}x.fillStyle='#d5ad85';x.beginPath();x.arc(0,-12,4,0,7);x.fill();x.fillStyle='#111';x.fillRect(-3,-13,2,1);x.fillRect(2,-13,2,1);x.restore()}
 function drawPlayer(){
