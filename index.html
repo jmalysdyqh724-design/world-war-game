@@ -69,7 +69,7 @@ async function initOnline(){
  }catch(e){const code=e&&e.code?String(e.code):'بدون کد';const type=e&&e.type?String(e.type):'بدون نوع';appwriteLastError=(e&&e.onlineStep?e.onlineStep+' | ':'اتصال به Appwrite | ')+'کد: '+code+' | نوع: '+type+' | '+((e&&e.message)||String(e));console.error('Appwrite connection:',e);return false}
 }
 function rankOffline(message){$('pc').innerHTML='<div style="padding:18px 8px;line-height:2"><h3>📡 اتصال برقرار نشد</h3><p>'+escapeRankName(message)+'</p></div>'}
-function onlineRowId(){return 'ww_'+appwriteUser.$id}
+function onlineRowId(){return 'ww2_'+appwriteUser.$id}
 async function saveOnlineScore(){
  if(!navigator.onLine){appwriteLastError='اینترنت در دسترس نیست.';return false}
  if(!await initOnline())return false;
@@ -79,7 +79,7 @@ async function saveOnlineScore(){
  let operation='بررسی ردیف بازیکن';
  try{
   try{operation='به‌روزرسانی ردیف بازیکن';await appwriteTables.updateRow({databaseId:APPWRITE_DATABASE_ID,tableId:APPWRITE_TABLE_ID,rowId,data})}
-  catch(e){if(Number(e.code)!==404)throw e;operation='ساخت ردیف بازیکن';await appwriteTables.createRow({databaseId:APPWRITE_DATABASE_ID,tableId:APPWRITE_TABLE_ID,rowId,data,permissions:[Appwrite.Permission.read(Appwrite.Role.any()),Appwrite.Permission.update(Appwrite.Role.user(appwriteUser.$id))]})}
+  catch(e){if(Number(e.code)!==404)throw e;operation='ساخت ردیف بازیکن';await appwriteTables.createRow({databaseId:APPWRITE_DATABASE_ID,tableId:APPWRITE_TABLE_ID,rowId,data,permissions:[Appwrite.Permission.read(Appwrite.Role.any()),Appwrite.Permission.update(Appwrite.Role.any())]})}
   appwriteLastError='';return true;
  }catch(e){const code=e&&e.code?String(e.code):'بدون کد';const type=e&&e.type?String(e.type):'بدون نوع';appwriteLastError=operation+' | کد: '+code+' | نوع: '+type+' | '+((e&&e.message)||String(e));console.error('Appwrite save:',{operation,rowId,code,type,error:e});return false}
 }
