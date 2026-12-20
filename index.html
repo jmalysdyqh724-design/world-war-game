@@ -74,11 +74,12 @@ async function saveOnlineScore(){
  if(!await initOnline())return false;
  const playerName=(localStorage.player||'سرباز').trim().slice(0,16)||'سرباز';
  const data={name:playerName,cups:Math.max(0,Math.min(8888,Number(cups)||0))};
+ let operation='به‌روزرسانی ردیف';
  try{
   try{await appwriteTables.updateRow({databaseId:APPWRITE_DATABASE_ID,tableId:APPWRITE_TABLE_ID,rowId:appwriteUser.$id,data})}
-  catch(e){if(Number(e.code)!==404)throw e;await appwriteTables.createRow({databaseId:APPWRITE_DATABASE_ID,tableId:APPWRITE_TABLE_ID,rowId:appwriteUser.$id,data,permissions:[Appwrite.Permission.read(Appwrite.Role.any()),Appwrite.Permission.update(Appwrite.Role.user(appwriteUser.$id))]})}
+  catch(e){if(Number(e.code)!==404)throw e;operation='ساخت ردیف جدید';await appwriteTables.createRow({databaseId:APPWRITE_DATABASE_ID,tableId:APPWRITE_TABLE_ID,rowId:appwriteUser.$id,data,permissions:[Appwrite.Permission.read(Appwrite.Role.any()),Appwrite.Permission.update(Appwrite.Role.user(appwriteUser.$id))]})}
   appwriteLastError='';return true;
- }catch(e){appwriteLastError=(e&&e.message)||String(e);console.error('Appwrite save:',e);return false}
+ }catch(e){const code=e&&e.code?String(e.code):'بدون کد';const type=e&&e.type?String(e.type):'بدون نوع';appwriteLastError=operation+' | کد: '+code+' | نوع: '+type+' | '+((e&&e.message)||String(e));console.error('Appwrite save:',{operation,code,type,error:e});return false}
 }
 async function loadLeaderboard(){
  $('pc').innerHTML='<p>در حال دریافت جدول آنلاین...</p>';
