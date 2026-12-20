@@ -69,17 +69,19 @@ async function initOnline(){
  }catch(e){const code=e&&e.code?String(e.code):'بدون کد';const type=e&&e.type?String(e.type):'بدون نوع';appwriteLastError=(e&&e.onlineStep?e.onlineStep+' | ':'اتصال به Appwrite | ')+'کد: '+code+' | نوع: '+type+' | '+((e&&e.message)||String(e));console.error('Appwrite connection:',e);return false}
 }
 function rankOffline(message){$('pc').innerHTML='<div style="padding:18px 8px;line-height:2"><h3>📡 اتصال برقرار نشد</h3><p>'+escapeRankName(message)+'</p></div>'}
+function onlineRowId(){return 'ww_'+appwriteUser.$id}
 async function saveOnlineScore(){
  if(!navigator.onLine){appwriteLastError='اینترنت در دسترس نیست.';return false}
  if(!await initOnline())return false;
  const playerName=(localStorage.player||'سرباز').trim().slice(0,16)||'سرباز';
  const data={name:playerName,cups:Math.max(0,Math.min(8888,Number(cups)||0))};
- let operation='به‌روزرسانی ردیف';
+ const rowId=onlineRowId();
+ let operation='بررسی ردیف بازیکن';
  try{
-  try{await appwriteTables.updateRow({databaseId:APPWRITE_DATABASE_ID,tableId:APPWRITE_TABLE_ID,rowId:appwriteUser.$id,data})}
-  catch(e){if(Number(e.code)!==404)throw e;operation='ساخت ردیف جدید';await appwriteTables.createRow({databaseId:APPWRITE_DATABASE_ID,tableId:APPWRITE_TABLE_ID,rowId:appwriteUser.$id,data,permissions:[Appwrite.Permission.read(Appwrite.Role.any()),Appwrite.Permission.update(Appwrite.Role.user(appwriteUser.$id))]})}
+  try{operation='به‌روزرسانی ردیف بازیکن';await appwriteTables.updateRow({databaseId:APPWRITE_DATABASE_ID,tableId:APPWRITE_TABLE_ID,rowId,data})}
+  catch(e){if(Number(e.code)!==404)throw e;operation='ساخت ردیف بازیکن';await appwriteTables.createRow({databaseId:APPWRITE_DATABASE_ID,tableId:APPWRITE_TABLE_ID,rowId,data,permissions:[Appwrite.Permission.read(Appwrite.Role.any()),Appwrite.Permission.update(Appwrite.Role.user(appwriteUser.$id))]})}
   appwriteLastError='';return true;
- }catch(e){const code=e&&e.code?String(e.code):'بدون کد';const type=e&&e.type?String(e.type):'بدون نوع';appwriteLastError=operation+' | کد: '+code+' | نوع: '+type+' | '+((e&&e.message)||String(e));console.error('Appwrite save:',{operation,code,type,error:e});return false}
+ }catch(e){const code=e&&e.code?String(e.code):'بدون کد';const type=e&&e.type?String(e.type):'بدون نوع';appwriteLastError=operation+' | کد: '+code+' | نوع: '+type+' | '+((e&&e.message)||String(e));console.error('Appwrite save:',{operation,rowId,code,type,error:e});return false}
 }
 async function loadLeaderboard(){
  $('pc').innerHTML='<p>در حال دریافت جدول آنلاین...</p>';
@@ -89,7 +91,7 @@ async function loadLeaderboard(){
   let players=[],offset=0,page;
   do{page=await appwriteTables.listRows({databaseId:APPWRITE_DATABASE_ID,tableId:APPWRITE_TABLE_ID,queries:[Appwrite.Query.orderDesc('cups'),Appwrite.Query.orderAsc('name'),Appwrite.Query.limit(100),Appwrite.Query.offset(offset)]});players.push(...page.rows.map(r=>({id:r.$id,name:String(r.name||'بازیکن').slice(0,16),cups:Math.max(0,Number(r.cups)||0)})));offset+=page.rows.length}while(page.rows.length===100&&offset<page.total);
   players.sort((a,b)=>b.cups-a.cups||a.name.localeCompare(b.name,'fa')||a.id.localeCompare(b.id));
-  const top=players.slice(0,3),mine=players.find(p=>p.id===appwriteUser.$id),myRank=mine?players.findIndex(p=>p.id===appwriteUser.$id)+1:'—',medals=['🥇','🥈','🥉'];
+  const top=players.slice(0,3),mine=players.find(p=>p.id===onlineRowId()),myRank=mine?players.findIndex(p=>p.id===onlineRowId())+1:'—',medals=['🥇','🥈','🥉'];
   let html='<h3>🏆 سه نفر برتر</h3>';
   html+=top.length?top.map((p,i)=>'<div class="item"><span>'+medals[i]+' '+escapeRankName(p.name)+'</span><b>'+p.cups.toLocaleString('fa-IR')+' جام</b></div>').join(''):'<p>هنوز بازیکنی ثبت نشده است.</p>';
   html+='<h3 style="margin-top:20px">رتبه‌ی شما</h3>';
