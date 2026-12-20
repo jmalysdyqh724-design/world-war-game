@@ -55,10 +55,10 @@ function controls(v){['game','hud','hint','move','aim','action','pauseBtn','ammo
 function menuStats(){$('mc').textContent=coins.toLocaleString('fa-IR');$('mt').textContent=cups.toLocaleString('fa-IR');$('avlabel').textContent=av}
 function start(){localStorage.player=$('name').value;stage=Math.min(unlock,128);wave=1;setStageAmmo();foes=[];pulses=[];playerShots=[];over=false;paused=false;playing=true;reset();$('menu').style.display='none';$('result').style.display='none';beginWave();controls(true)}
 // جدول نمایشی آفلاین: امتیاز رقبا ثابت است و فقط امتیاز بازیکن تغییر می‌کند.
-const demoNames=['آذرخش','شاهین','رعد','عقاب طلایی','سایه','آریا','کاوه','آرش','سروش','پارس','دلاور','آبتین','سامان','بردیا','نیما','هیراد','مانی','ماهان','آرمان','شایان','سپهر','کیان','رادین','پارسا','امید','طاها','ایلیا','امیر','یاسین','فرمانده ۳۰','آراد','آترین','آریوبرزن','سام','نوید','اشکان','بهراد','پویان','رهام','سینا','متین','کسری','مهراد','شروین','آرین','هومن','فرزاد','رامین','بامداد','داریوش'];
+const demoNames=['آذرخش','شاهین','رعد','عقاب طلایی','سایه','آریا','کاوه','آرش','سروش','پارس','دلاور','آبتین','سامان','بردیا','نیما','هیراد','مانی','ماهان','آرمان','شایان','سپهر','کیان','رادین','پارسا','امید','طاها','ایلیا','امیر','یاسین','فرمانده ۳۰','آراد','آترین','آریوبرزن','سام','نوید','اشکان','بهراد','پویان','رهام','سینا','متین','کسری','مهراد','شروین','آرین','هومن','فرزاد','رامین','بامداد'];
 function fixedDemoPlayers(){
  const players=[];
- for(let i=1;i<=50;i++){
+ for(let i=1;i<=49;i++){
   let score;
   if(i===1)score=8245;
   else if(i===2)score=8230;
