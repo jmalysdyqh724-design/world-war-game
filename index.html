@@ -79,7 +79,7 @@ async function saveOnlineScore(){
  let operation='بررسی ردیف بازیکن';
  try{
   try{operation='به‌روزرسانی ردیف بازیکن';await appwriteTables.updateRow({databaseId:APPWRITE_DATABASE_ID,tableId:APPWRITE_TABLE_ID,rowId,data})}
-  catch(e){if(Number(e.code)!==404)throw e;operation='ساخت ردیف بازیکن';await appwriteTables.createRow({databaseId:APPWRITE_DATABASE_ID,tableId:APPWRITE_TABLE_ID,rowId,data,permissions:[Appwrite.Permission.read(Appwrite.Role.any()),Appwrite.Permission.update(Appwrite.Role.any())]})}
+  catch(e){if(Number(e.code)!==404)throw e;operation='ساخت ردیف بازیکن';await appwriteTables.createRow({databaseId:APPWRITE_DATABASE_ID,tableId:APPWRITE_TABLE_ID,rowId,data,permissions:[Appwrite.Permission.read(Appwrite.Role.any()),Appwrite.Permission.update(Appwrite.Role.user(appwriteUser.$id))]})}
   appwriteLastError='';return true;
  }catch(e){const code=e&&e.code?String(e.code):'بدون کد';const type=e&&e.type?String(e.type):'بدون نوع';appwriteLastError=operation+' | کد: '+code+' | نوع: '+type+' | '+((e&&e.message)||String(e));console.error('Appwrite save:',{operation,rowId,code,type,error:e});return false}
 }
