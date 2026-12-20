@@ -96,7 +96,7 @@ async function loadLeaderboard(){
   const latest=new Map();
   for(const r of rows){
    const id=String(r.$id||''),cut=id.lastIndexOf('_');
-   const key=cut>0?id.slice(0,id.lastIndexOf('_',cut-1)):id;
+   const key=id.split('_').slice(0,-3).join('_');
    const previous=latest.get(key);
    if(!previous||String(r.$createdAt||'')>String(previous.$createdAt||''))latest.set(key,r);
   }
