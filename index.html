@@ -16,7 +16,7 @@
 <b>۶. اسلحه‌خانه:</b> از بخش اسلحه‌خانه ابزار دلخواهت را با سکه بخر یا انتخاب کن. بعضی ابزارها رایگان و بعضی نیازمند سکه‌اند.<br>
 <b>۷. قهرمانان و آواتار:</b> از بخش قهرمانان، قهرمان‌های بازشده را انتخاب کن. از گزینه انتخاب آواتار هم می‌توانی ظاهر/نشان بازیکن را تغییر بدهی.<br>
 <b>۸. مراحل:</b> بخش مراحل، مرحله‌های بازشده را نشان می‌دهد و می‌توانی از همان‌جا بازی را آغاز کنی.<br>
-<b>۹. جدول امتیازات:</b> تعداد جام‌های بازیکنان نمایشی و رتبه خودت را می‌بینی. جدول آفلاین است و با گرفتن جام، رتبه تو تغییر می‌کند.<br>
+<b>۹. جدول امتیازات:</b> رتبه و جام بازیکنان واقعی به‌صورت آنلاین از سرور دریافت می‌شود و با گرفتن جام، امتیازت به‌روزرسانی می‌شود.<br>
 <b>۱۰. توقف و شروع دوباره:</b> از دکمه توقف می‌توانی بازی را ادامه بدهی، از نو شروع کنی یا به منوی اصلی برگردی.<br>
 <b>۱۱. ریست کامل:</b> دکمه ریست در صفحه اصلی، پس از تأیید، سکه‌ها، جام‌ها، مراحل بازشده، قهرمان، ابزار و نام ذخیره‌شده را پاک می‌کند و بازی را به حالت روز اول برمی‌گرداند. این کار برگشت‌پذیر نیست.
 </div>
@@ -31,6 +31,7 @@
 <div id="result" style="display:none"><div id="box"><h2 id="rt"></h2><p id="rr"></p><button onclick="next()">مرحله بعد</button><button onclick="menu()">منوی بازی</button></div></div>
 <div id="resetConfirm" style="display:none"><div id="box"><h2>آیا واقعا بازی را ریست میکنید؟؟</h2><div class="grid"><button id="resetYesBtn" type="button">بله</button><button id="resetNoBtn" type="button">خیر</button></div></div></div>
 <div id="hud"><span id="hc"></span><span id="hh"></span><span id="hw"></span></div><div id="hint">جوی‌استیک چپ: حرکت | جوی‌استیک راست: جهت پرتاب | دکمه شلیک: پرتاب انرژی</div><div id="move"><div class="knob"></div></div><div id="aim"><div class="knob"></div></div><div id="ammo">۳ از ۳ تیر</div><button id="action">شلیک</button><button id="pauseBtn" onclick="pause()">Ⅱ</button>
+<script src="https://cdn.jsdelivr.net/npm/appwrite@29.0.0"></script>
 <script>
 (()=>{const $=id=>document.getElementById(id),c=$('game'),x=c.getContext('2d');let W,H,stage=1,wave=1,ammoLeft=5,ammoTotal=5,coins=+(localStorage.coins||0),cups=+(localStorage.cups||0),unlock=+(localStorage.unlock||1),grenades=+(localStorage.grenades||0),tool=localStorage.tool||'گوی فنری',av=localStorage.av||'🇮🇷 پرچم ایران',p,foes=[],pulses=[],playerShots=[],moveV={x:0,y:0},aimV={x:1,y:0},act=false,paused=false,over=false,playing=false,rest=0,last=0;
 function resize(){let d=devicePixelRatio||1;W=innerWidth;H=innerHeight;c.width=W*d;c.height=H*d;x.setTransform(d,0,0,d,0,0)}addEventListener('resize',resize);resize();const boundary=()=>W*.53;
@@ -54,41 +55,105 @@ function beginWave(){
 function controls(v){['game','hud','hint','move','aim','action','pauseBtn','ammo'].forEach(id=>$(id).style.display=v?(id==='hud'?'flex':'block'):'none');updateAmmo()}
 function menuStats(){$('mc').textContent=coins.toLocaleString('fa-IR');$('mt').textContent=cups.toLocaleString('fa-IR');$('avlabel').textContent=av}
 function start(){localStorage.player=$('name').value;stage=Math.min(unlock,128);wave=1;setStageAmmo();foes=[];pulses=[];playerShots=[];over=false;paused=false;playing=true;reset();$('menu').style.display='none';$('result').style.display='none';beginWave();controls(true)}
-// جدول نمایشی آفلاین: امتیاز رقبا ثابت است و فقط امتیاز بازیکن تغییر می‌کند.
-const demoNames=['آذرخش','شاهین','رعد','عقاب طلایی','سایه','آریا','کاوه','آرش','سروش','پارس','دلاور','آبتین','سامان','بردیا','نیما','هیراد','مانی','ماهان','آرمان','شایان','سپهر','کیان','رادین','پارسا','امید','طاها','ایلیا','امیر','یاسین','فرمانده ۳۰','آراد','آترین','آریوبرزن','سام','نوید','اشکان','بهراد','پویان','رهام','سینا','متین','کسری','مهراد','شروین','آرین','هومن','فرزاد','رامین','بامداد'];
-function fixedDemoPlayers(){
- const players=[];
- for(let i=1;i<=49;i++){
-  let score;
-  if(i===1)score=8245;
-  else if(i===2)score=8230;
-  else if(i===3)score=8204;
-  else if(i===30)score=5245;
-  else if(i<30)score=5250+((i*7919+1373)%2940);
-  else score=900+((i*1877+419)%4250);
-  players.push({id:'demo_'+i,name:demoNames[i-1],cups:score,demo:true});
- }
- return players;
+const APPWRITE_ENDPOINT='https://fra.cloud.appwrite.io/v1';
+const APPWRITE_PROJECT_ID='6b2786bb0015d805ccbd';
+const APPWRITE_DATABASE_ID='6b278935003d80418425';
+const APPWRITE_TABLE_ID='6b2789b0001ee2a1bbf0';
+let appwriteClient=null,appwriteAccount=null,appwriteTables=null,appwriteUser=null,appwriteInitPromise=null,appwriteLastError='';
+async function initOnline(){
+ if(!navigator.onLine){appwriteLastError='اینترنت در دسترس نیست.';return false}
+ if(appwriteUser&&appwriteTables)return true;
+ if(appwriteInitPromise)return appwriteInitPromise;
+ appwriteInitPromise=(async()=>{
+  try{
+   if(typeof Appwrite==='undefined')throw new Error('کتابخانه Appwrite بارگذاری نشد.');
+   if(!appwriteClient){
+    appwriteClient=new Appwrite.Client().setEndpoint(APPWRITE_ENDPOINT).setProject(APPWRITE_PROJECT_ID);
+    appwriteAccount=new Appwrite.Account(appwriteClient);
+    appwriteTables=new Appwrite.TablesDB(appwriteClient);
+   }
+   try{appwriteUser=await appwriteAccount.get()}
+   catch(_){await appwriteAccount.createAnonymousSession();appwriteUser=await appwriteAccount.get()}
+   appwriteLastError='';
+   return true;
+  }catch(e){
+   appwriteLastError=(e&&e.code?'کد '+e.code+' | ':'')+((e&&e.message)||String(e));
+   console.error('Appwrite init error:',e);
+   return false;
+  }finally{appwriteInitPromise=null}
+ })();
+ return appwriteInitPromise;
 }
-function renderLeaderboard(){
- const playerName=(localStorage.player||'سرباز').trim().slice(0,16)||'سرباز';
- const players=fixedDemoPlayers();
- players.push({id:'real_player',name:playerName,cups:Math.max(0,Number(cups)||0),demo:false});
- players.sort((a,b)=>b.cups-a.cups||a.id.localeCompare(b.id));
- const medals=['🥇','🥈','🥉'];
- let html='<p class="sub">جدول نمایشی آفلاین — ۵۰ رقیب ثابت؛ امتیاز شما با گرفتن جام افزایش پیدا می‌کند.</p>';
- html+='<div style="max-height:58vh;overflow:auto;padding:0 4px">';
- players.forEach((p,i)=>{
-  const mine=!p.demo;
-  const rank=i+1;
-  const mark=medals[rank-1]||rank.toLocaleString('fa-IR')+'.';
-  html+='<div class="item"'+(mine?' style="background:#66552b66;border:1px solid #d5c78d;border-radius:9px;padding:9px;margin:3px 0"':'')+'><span>'+mark+' '+escapeRankName(p.name)+(mine?' <small>(شما)</small>':'')+'</span><b>'+p.cups.toLocaleString('fa-IR')+' جام</b></div>';
- });
- html+='</div>';
- $('pc').innerHTML=html;
+function onlineRowId(){return appwriteUser.$id}
+async function saveOnlineScore(){
+ if(!await initOnline())return false;
+ const data={name:(localStorage.player||'سرباز').trim().slice(0,16)||'سرباز',cups:Math.max(0,Math.min(8888,Number(cups)||0))};
+ const args={databaseId:APPWRITE_DATABASE_ID,tableId:APPWRITE_TABLE_ID,rowId:onlineRowId()};
+ try{
+  try{
+   await appwriteTables.getRow(args);
+   await appwriteTables.updateRow({...args,data});
+  }catch(e){
+   if(e&&e.code===404){
+    try{await appwriteTables.createRow({...args,data})}
+    catch(createError){
+     // Verify the row in case the server saved it but returned an error afterward.
+     const check=await appwriteTables.getRow(args);
+     if(!check)throw createError;
+    }
+   }else throw e;
+  }
+  appwriteLastError='';
+  return true;
+ }catch(e){
+  appwriteLastError=(e&&e.code?'کد '+e.code+' | ':'')+((e&&e.message)||String(e));
+  console.error('Appwrite score save:',e);
+  return false;
+ }
+}
+function rankOffline(message){$('pc').innerHTML='<div style="padding:18px 8px;line-height:2"><h3>📡 جدول آنلاین در دسترس نیست</h3><p>'+escapeRankName(message)+'</p><button onclick="window.loadLeaderboard()">تلاش دوباره</button></div>'}
+async function loadLeaderboard(){
+ $('pc').innerHTML='<p>در حال دریافت جدول آنلاین...</p>';
+ if(!await initOnline()){rankOffline(appwriteLastError||'اتصال به سرور برقرار نشد.');return}
+ const saved=await saveOnlineScore();
+ try{
+  let rows=[],offset=0,page;
+  do{
+   page=await appwriteTables.listRows({databaseId:APPWRITE_DATABASE_ID,tableId:APPWRITE_TABLE_ID,queries:[Appwrite.Query.orderDesc('cups'),Appwrite.Query.limit(100),Appwrite.Query.offset(offset)]});
+   rows.push(...page.rows.filter(r=>!String(r.$id||'').startsWith('ww4_')));
+   offset+=page.rows.length;
+  }while(page.rows.length===100&&offset<page.total);
+  const byPlayer=new Map();
+  for(const r of rows){
+   const id=String(r.$id||'');
+   if(!id)continue;
+   byPlayer.set(id,{id,name:String(r.name||'بازیکن').slice(0,16),cups:Math.max(0,Number(r.cups)||0)});
+  }
+  const players=[...byPlayer.values()];
+  players.sort((a,b)=>b.cups-a.cups||a.name.localeCompare(b.name,'fa')||a.id.localeCompare(b.id));
+  const mine=players.find(p=>p.id===onlineRowId());
+  const myRank=mine?players.findIndex(p=>p.id===onlineRowId())+1:null;
+  const medals=['🥇','🥈','🥉'];
+  let html='<p class="sub">جدول آنلاین بازیکنان واقعی — امتیازها از سرور دریافت می‌شوند.</p>';
+  html+='<div style="max-height:58vh;overflow:auto;padding:0 4px">';
+  if(!players.length)html+='<p>هنوز بازیکنی ثبت نشده است.</p>';
+  players.forEach((p,i)=>{
+   const isMe=p.id===onlineRowId();
+   const rank=i+1,mark=medals[i]||rank.toLocaleString('fa-IR')+'.';
+   html+='<div class="item"'+(isMe?' style="background:#66552b66;border:1px solid #d5c78d;border-radius:9px;padding:9px;margin:3px 0"':'')+'><span>'+mark+' '+escapeRankName(p.name)+(isMe?' <small>(شما)</small>':'')+'</span><b>'+p.cups.toLocaleString('fa-IR')+' جام</b></div>';
+  });
+  html+='</div>';
+  if(mine)html+='<p class="sub">رتبه شما: '+myRank.toLocaleString('fa-IR')+' از '+players.length.toLocaleString('fa-IR')+'</p>';
+  if(!saved)html+='<p style="color:#ffcf80;font-size:12px">ذخیره امتیاز ناموفق بود: '+escapeRankName(appwriteLastError||'خطای نامشخص')+'</p>';
+  $('pc').innerHTML=html;
+ }catch(e){
+  appwriteLastError=(e&&e.code?'کد '+e.code+' | ':'')+((e&&e.message)||String(e));
+  console.error('Appwrite leaderboard:',e);
+  rankOffline(appwriteLastError);
+ }
 }
 function escapeRankName(v){return String(v).replace(/[&<>"]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]))}
-function panel(t){$('panel').style.display='flex';let title='',s='';if(t==='stages'){title='مراحل';s='مرحله‌های باز: '+unlock+' از ۱۲۸<br><button onclick="window.pickStage('+unlock+')">شروع مرحله '+unlock+'</button>'}if(t==='shop'){title='اسلحه‌خانه و ابزارها';let a=[['تپانچه کمری',0],['کلاشینکف',5000],['ژ۳',10000],['ام۱۶',15000],['شات‌گان',20000],['تفنگ تک‌تیرانداز',25000],['مسلسل سبک',30000],['هفت‌تیر',35000],['تفنگ نیمه‌خودکار',40000],['نارنجک ×۳',8000]];s=a.map(([n,v])=>`<div class="item"><span>${n} — ${v||'رایگان'} سکه</span><button ${tool===n?'disabled style="background:#a07825;border-color:#ffe08a"':''} onclick="window.buy('${n}',${v})">${tool===n?'انتخاب شده':'خرید / انتخاب'}</button></div>`).join('')+'<p>سکه: '+coins+' | نارنجک: '+grenades+'</p>'}if(t==='heroes'){title='قهرمانان';s=['شهید چایچی','شهید رمضانی','شهید عجمیان','شهید علی‌وردی','شهید حاجی‌زاده','شهید تنگسیری','شهید شمخانی','شهید باقری','شهید پاکپور','شهید موسوی','شهید سلیمانی','شهید خامنه‌ای'].map((n,i)=>{let ok=unlock>=[1,8,14,20,30,40,50,60,70,80,88,120][i];return `<div class="item"><span>${n}</span>${ok?`<button ${localStorage.hero===n?'disabled style="background:#a07825;border-color:#ffe08a"':''} onclick="window.selectHero('${n}')">${localStorage.hero===n?'انتخاب شده':'اینو می‌خوام'}</button>`:'<span>قفل</span>'}</div>`}).join('')}if(t==='rank'){title='جدول امتیازات';s=''}if(t==='creator'){title='سازندگان';s='طراح: امیرعلی زیوری'}$('pt').textContent=title;$('pc').innerHTML=s;if(t==='rank')renderLeaderboard()}
+function panel(t){$('panel').style.display='flex';let title='',s='';if(t==='stages'){title='مراحل';s='مرحله‌های باز: '+unlock+' از ۱۲۸<br><button onclick="window.pickStage('+unlock+')">شروع مرحله '+unlock+'</button>'}if(t==='shop'){title='اسلحه‌خانه و ابزارها';let a=[['تپانچه کمری',0],['کلاشینکف',5000],['ژ۳',10000],['ام۱۶',15000],['شات‌گان',20000],['تفنگ تک‌تیرانداز',25000],['مسلسل سبک',30000],['هفت‌تیر',35000],['تفنگ نیمه‌خودکار',40000],['نارنجک ×۳',8000]];s=a.map(([n,v])=>`<div class="item"><span>${n} — ${v||'رایگان'} سکه</span><button ${tool===n?'disabled style="background:#a07825;border-color:#ffe08a"':''} onclick="window.buy('${n}',${v})">${tool===n?'انتخاب شده':'خرید / انتخاب'}</button></div>`).join('')+'<p>سکه: '+coins+' | نارنجک: '+grenades+'</p>'}if(t==='heroes'){title='قهرمانان';s=['شهید چایچی','شهید رمضانی','شهید عجمیان','شهید علی‌وردی','شهید حاجی‌زاده','شهید تنگسیری','شهید شمخانی','شهید باقری','شهید پاکپور','شهید موسوی','شهید سلیمانی','شهید خامنه‌ای'].map((n,i)=>{let ok=unlock>=[1,8,14,20,30,40,50,60,70,80,88,120][i];return `<div class="item"><span>${n}</span>${ok?`<button ${localStorage.hero===n?'disabled style="background:#a07825;border-color:#ffe08a"':''} onclick="window.selectHero('${n}')">${localStorage.hero===n?'انتخاب شده':'اینو می‌خوام'}</button>`:'<span>قفل</span>'}</div>`}).join('')}if(t==='rank'){title='جدول امتیازات';s='<p>در حال دریافت جدول آنلاین...</p>'}if(t==='creator'){title='سازندگان';s='طراح: امیرعلی زیوری'}$('pt').textContent=title;$('pc').innerHTML=s;if(t==='rank')loadLeaderboard()}
 function buy(n,v){if(n.includes('نارنجک')){if(coins>=v){coins-=v;grenades+=3;localStorage.grenades=grenades}}else if(coins>=v){coins-=v;tool=n;localStorage.tool=n}localStorage.coins=coins;panel('shop');menuStats()}
 function pickStage(n){stage=n;wave=1;setStageAmmo();foes=[];reset();playing=true;over=false;$('panel').style.display='none';$('menu').style.display='none';controls(true);beginWave()}
 function selectHero(n){localStorage.hero=n;av=n;localStorage.av=av;panel('heroes');menuStats()}function avatars(){$('avatars').style.display='flex'}function choose(v){av=v;localStorage.av=v;hide('avatars');menuStats()}function hide(id){$(id).style.display='none'}
@@ -106,9 +171,9 @@ function resetAll(){
 function pause(){if(playing&&!over){act=false;paused=true;$('pause').style.display='flex'}}function resume(){paused=false;hide('pause')}function settings(){hide('pause');$('settings').style.display='flex'}
 function restart(){hide('pause');paused=false;wave=1;setStageAmmo();foes=[];pulses=[];playerShots=[];over=false;reset();beginWave()}
 function menu(){act=false;playing=false;paused=false;hide('pause');hide('settings');hide('result');hide('panel');controls(false);$('menu').style.display='flex';menuStats()}
-function syncScore(){return true}
-function registerName(){const value=($('name').value||'').trim().slice(0,16);if(!value){$('nameStatus').textContent='لطفاً یک نام وارد کن.';return}localStorage.player=value;$('name').value=value;$('nameStatus').textContent='نام روی این دستگاه ذخیره شد.'}
-function finish(win){if(over)return;over=true;if(win){let reward=5000*stage+10000;coins+=reward;cups+=stage;unlock=Math.max(unlock,Math.min(128,stage+1));$('rt').textContent='فرمانده برنده شدی یا حسین (ع)';$('rr').textContent='پاداش: '+reward+' سکه و '+stage+' جام'}else{$('rt').textContent='شهید شدی یا زهرا (س)';$('rr').textContent='برای تلاش دوباره، شروع مجدد را بزن.'}localStorage.coins=coins;localStorage.cups=cups;localStorage.unlock=unlock;menuStats();controls(false);$('result').style.display='flex';}
+async function syncScore(){return await saveOnlineScore()}
+async function registerName(){const value=($('name').value||'').trim().slice(0,16);if(!value){$('nameStatus').textContent='لطفاً یک نام وارد کن.';return}localStorage.player=value;$('name').value=value;$('nameStatus').textContent='نام ذخیره شد؛ در حال ثبت آنلاین...';const ok=await saveOnlineScore();$('nameStatus').textContent=ok?'نام و امتیاز در جدول آنلاین ثبت شد.':'نام روی دستگاه ذخیره شد؛ ثبت آنلاین ناموفق بود: '+(appwriteLastError||'خطای نامشخص')}
+function finish(win){if(over)return;over=true;if(win){let reward=5000*stage+10000;coins+=reward;cups+=stage;unlock=Math.max(unlock,Math.min(128,stage+1));$('rt').textContent='فرمانده برنده شدی یا حسین (ع)';$('rr').textContent='پاداش: '+reward+' سکه و '+stage+' جام'}else{$('rt').textContent='شهید شدی یا زهرا (س)';$('rr').textContent='برای تلاش دوباره، شروع مجدد را بزن.'}localStorage.coins=coins;localStorage.cups=cups;localStorage.unlock=unlock;menuStats();if(win)syncScore();controls(false);$('result').style.display='flex';}
 function next(){if(p.hp>0&&stage<128){stage++;wave=1;setStageAmmo();foes=[];pulses=[];playerShots=[];over=false;reset();hide('result');controls(true);beginWave()}else menu()}
 function vehicle(e){x.save();x.translate(e.x,e.y);x.scale(-1,1);x.fillStyle='#111';x.fillRect(-24,8,48,9);x.fillStyle=e.type==='tank'?'#58605a':e.type==='apc'?'#73745b':'#9a8153';x.fillRect(-23,-8,46,19);if(e.type==='tank'){x.fillRect(-12,-16,26,12);x.fillRect(-29,-3,31,4)}else if(e.type==='apc'){x.fillRect(-12,-14,24,7)}else{x.fillRect(-15,-15,29,6)}x.fillStyle='#d5ad85';x.beginPath();x.arc(0,-12,4,0,7);x.fill();x.fillStyle='#111';x.fillRect(-3,-13,2,1);x.fillRect(2,-13,2,1);x.restore()}
 function drawPlayer(){
