@@ -119,7 +119,7 @@ async function loadLeaderboard(){
  try{
   let rows=[],offset=0,page;
   do{
-   page=await appwriteTables.listRows({databaseId:APPWRITE_DATABASE_ID,tableId:APPWRITE_TABLE_ID,queries:[Appwrite.Query.orderDesc('cups'),Appwrite.Query.limit(100),Appwrite.Query.offset(offset)]});
+   page=await appwriteTables.listRows({databaseId:APPWRITE_DATABASE_ID,tableId:APPWRITE_TABLE_ID,queries:[Appwrite.Query.limit(100),Appwrite.Query.offset(offset)]});
    rows.push(...page.rows.filter(r=>!String(r.$id||'').startsWith('ww4_')));
    offset+=page.rows.length;
   }while(page.rows.length===100&&offset<page.total);
