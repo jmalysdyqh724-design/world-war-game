@@ -111,7 +111,7 @@ async function saveOnlineScore(){
   return false;
  }
 }
-function rankOffline(message){$('pc').innerHTML='<div style="padding:18px 8px;line-height:2"><h3>📡 جدول آنلاین در دسترس نیست</h3><p>'+escapeRankName(message)+'</p><button onclick="window.loadLeaderboard()">تلاش دوباره</button></div>'}
+function rankOffline(message){$('pc').innerHTML='<div style="padding:18px 8px;line-height:2"><h3>خطا در دریافت اطلاعات جدول آنلاین</h3><p>'+escapeRankName(message)+'</p><button onclick="window.loadLeaderboard()">تلاش دوباره</button></div>'}
 async function loadLeaderboard(){
  $('pc').innerHTML='<p>در حال دریافت جدول آنلاین...</p>';
  if(!await initOnline()){rankOffline(appwriteLastError||'اتصال به سرور برقرار نشد.');return}
